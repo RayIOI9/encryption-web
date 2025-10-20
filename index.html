@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>跨平台 AES 加密/解密工具</title>
+    <!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script> -->
+    <script src="js/crypto-js.min.js"></script>
+    <style>
+        /* 基礎 CSS 讓介面在手機上看起來更好 */
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            padding: 0;
+            background-color: #f4f4f9;
+        }
+        .container {
+            max-width: 600px;
+            margin: auto;
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        textarea {
+            width: 100%;
+            height: 100px;
+            margin-bottom: 15px;
+            padding: 10px;
+            border: 1px solid #ccc;
+            box-sizing: border-box;
+            resize: vertical;
+        }
+        input[type="password"] {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 15px;
+            border: 1px solid #ccc;
+            box-sizing: border-box;
+        }
+        button {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        #encryptBtn { background-color: #007bff; color: white; margin-right: 10px; }
+        #decryptBtn { background-color: #28a745; color: white; }
+        #encryptBtn:hover { background-color: #0056b3; }
+        #decryptBtn:hover { background-color: #1e7e34; }
+        #result {
+            margin-top: 20px;
+            padding: 10px;
+            border: 1px dashed #ccc;
+            background-color: #e9ecef;
+            border-radius: 4px;
+        }
+        #result textarea { height: 150px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>🔒 跨平台加密工具</h2>
+
+    <label for="inputText">輸入文字/密文：</label>
+    <textarea id="inputText" placeholder="請輸入您想加密的文字或想解密的密文..."></textarea>
+
+    <label for="passwordInput">密碼：</label>
+    <input type="password" id="passwordInput" placeholder="請輸入密碼">
+
+    <div>
+        <button id="encryptBtn">🔑 加密</button>
+        <button id="decryptBtn">🔓 解密</button>
+    </div>
+
+    <div id="result">
+        等待輸入...
+    </div>
+</div>
+
+<script>
+// 你的核心 JavaScript 邏輯
+document.addEventListener('DOMContentLoaded', function() {
+    const encryptBtn = document.getElementById('encryptBtn');
+    const decryptBtn = document.getElementById('decryptBtn');
+    const inputText = document.getElementById('inputText');
+    const passwordInput = document.getElementById('passwordInput');
+    const resultDiv = document.getElementById('result');
+
+    // 輔助函式：創建帶有複製按鈕的結果輸出
+    function displayResult(text, isEncrypted) {
+        const copyText = isEncrypted ? '複製密文' : '複製原文';
+        resultDiv.innerHTML = `<textarea readonly>${text}</textarea><br><button class="copyBtn">${copyText}</button>`;
+        
+        document.querySelector('.copyBtn').addEventListener('click', function() {
+            navigator.clipboard.writeText(text).then(() => {
+                this.innerText = '已複製!';
+            }).catch(err => {
+                alert('複製失敗，請手動複製。');
+                console.error('Copy failed:', err);
+            });
+        });
+    }
+
+    // 加密按鈕點擊事件
+    encryptBtn.addEventListener('click', function() {
+        const text = inputText.value.trim();
+        const password = passwordInput.value;
+
+        if (!text || !password) {
+            resultDiv.innerText = '請輸入文字和密碼。';
+            return;
+        }
+
+        try {
+            // 使用 CryptoJS 進行 AES 加密
+            const encrypted = CryptoJS.AES.encrypt(text, password).toString();
+            displayResult(encrypted, true);
+        } catch (e) {
+            resultDiv.innerText = '加密失敗，請檢查輸入。';
+            console.error(e);
+        }
+    });
+
+    // 解密按鈕點擊事件
+    decryptBtn.addEventListener('click', function() {
+        const text = inputText.value.trim();
+        const password = passwordInput.value;
+
+        if (!text || !password) {
+            resultDiv.innerText = '請輸入密文和密碼。';
+            return;
+        }
+
+        try {
+            // 使用 CryptoJS 進行 AES 解密
+            const decryptedBytes = CryptoJS.AES.decrypt(text, password);
+            const decryptedText = decryptedBytes.toString(CryptoJS.enc.Utf8);
+
+            if (decryptedText) {
+                // 檢查是否為空字串 (解密失敗的常見結果)
+                if (decryptedText.length > 0) {
+                    displayResult(decryptedText, false);
+                } else {
+                    resultDiv.innerText = '解密失敗，密碼或密文不正確。';
+                }
+            } else {
+                resultDiv.innerText = '解密失敗，密碼或密文不正確。';
+            }
+        } catch (e) {
+            resultDiv.innerText = '解密失敗，密碼或密文不正確。';
+            console.error(e);
+        }
+    });
+});
+</script>
+
+</body>
+</html>
